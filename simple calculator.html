@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Calculator</title>
+  <style>
+    /* ── BASE STYLES ── */
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #FDFBF7; /* Cream background */
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      color: #555;
+    }
+
+    /* ── CALCULATOR CONTAINER ── */
+    .calculator {
+      background: #ffffff;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      padding: 15px;
+      width: 280px;
+      box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    /* ── DISPLAYS ── */
+    .display-container {
+      background: #f9f9f9;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 10px;
+      margin-bottom: 15px;
+      text-align: right;
+    }
+
+    .expression {
+      font-size: 0.85rem;
+      color: #888;
+      min-height: 15px;
+      margin-bottom: 5px;
+    }
+
+    .main-display {
+      font-size: 2rem;
+      font-weight: bold;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    /* ── BUTTONS ── */
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    button {
+      padding: 15px 10px;
+      font-size: 1.2rem;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background-color: #f0f0f0;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background-color: #e0e0e0;
+    }
+
+    button:active {
+      background-color: #d0d0d0;
+    }
+
+    .btn-op {
+      background-color: #ffe8cc; /* Light orange for operators */
+      border-color: #f0c899;
+    }
+
+    .btn-op:hover {
+      background-color: #ffd8a8;
+    }
+
+    .btn-clear {
+      background-color: #ffcccc; /* Light red for clear */
+      border-color: #f09999;
+    }
+
+    .btn-clear:hover {
+      background-color: #ffb3b3;
+    }
+
+    .btn-eq {
+      background-color: #ccffcc; /* Light green for equals */
+      border-color: #99f099;
+    }
+
+    .btn-eq:hover {
+      background-color: #b3ffb3;
+    }
+
+    .btn-zero {
+      grid-column: span 2;
+    }
+
+    /* ── HISTORY PANEL ── */
+    .history-panel {
+      margin-top: 20px;
+      border-top: 2px dashed #ccc;
+      padding-top: 15px;
+    }
+
+    .history-panel h3 {
+      font-size: 1rem;
+      margin: 0 0 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .clear-history {
+      font-size: 0.8rem;
+      padding: 4px 8px;
+      background: none;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+    }
+
+    .history-list {
+      list-style-type: none;
+      padding: 0;
+      margin: 0;
+      max-height: 120px;
+      overflow-y: auto;
+      font-size: 0.9rem;
+    }
+
+    .history-list li {
+      padding: 5px 0;
+      border-bottom: 1px solid #eee;
+      color: #555;
+    }
+
+    .history-empty {
+      font-style: italic;
+      color: #aaa;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Simple Calculator</h1>
+
+  <div class="calculator">
+    
+    <div class="display-container">
+      <div class="expression" id="exprDisplay"></div>
+      <div class="main-display" id="mainDisplay">0</div>
+    </div>
+
+    <div class="buttons">
+      <button class="btn-clear" onclick="clearAll()">AC</button>
+      <button onclick="backspace()">⌫</button>
+      <button class="btn-op" onclick="inputOp('%')">%</button>
+      <button class="btn-op" onclick="inputOp('/')">÷</button>
+
+      <button onclick="inputNum('7')">7</button>
+      <button onclick="inputNum('8')">8</button>
+      <button onclick="inputNum('9')">9</button>
+      <button class="btn-op" onclick="inputOp('*')">×</button>
+
+      <button onclick="inputNum('4')">4</button>
+      <button onclick="inputNum('5')">5</button>
+      <button onclick="inputNum('6')">6</button>
+      <button class="btn-op" onclick="inputOp('-')">−</button>
+
+      <button onclick="inputNum('1')">1</button>
+      <button onclick="inputNum('2')">2</button>
+      <button onclick="inputNum('3')">3</button>
+      <button class="btn-op" onclick="inputOp('+')">+</button>
+
+      <button class="btn-zero" onclick="inputNum('0')">0</button>
+      <button onclick="inputDot()">.</button>
+      <button class="btn-eq" onclick="calculate()">=</button>
+    </div>
+
+    <div class="history-panel">
+      <h3>History <button class="clear-history" onclick="clearHistory()">Clear</button></h3>
+      <ul class="history-list" id="historyList">
+        <li class="history-empty">No calculations yet.</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <script>
+    // Variables to keep track of the math
+    let currentInput = '0';
+    let previousInput = '';
+    let currentOperator = '';
+    let shouldResetScreen = false;
+    let history = [];
+
+    // HTML elements
+    const mainDisplay = document.getElementById('mainDisplay');
+    const exprDisplay = document.getElementById('exprDisplay');
+    const historyList = document.getElementById('historyList');
+
+    // Update the main screen
+    function updateDisplay() {
+      mainDisplay.textContent = currentInput;
+      if (currentOperator) {
+        let opSymbol = currentOperator;
+        if (opSymbol === '*') opSymbol = '×';
+        if (opSymbol === '/') opSymbol = '÷';
+        exprDisplay.textContent = `${previousInput} ${opSymbol}`;
+      } else {
+        exprDisplay.textContent = '';
+      }
+    }
+
+    // Handle numbers
+    function inputNum(num) {
+      if (currentInput === '0' || shouldResetScreen) {
+        currentInput = num;
+        shouldResetScreen = false;
+      } else {
+        currentInput += num;
+      }
+      updateDisplay();
+    }
+
+    // Handle decimal point
+    function inputDot() {
+      if (shouldResetScreen) {
+        currentInput = '0.';
+        shouldResetScreen = false;
+        return;
+      }
+      if (!currentInput.includes('.')) {
+        currentInput += '.';
+      }
+      updateDisplay();
+    }
+
+    // Handle Math Operators
+    function inputOp(op) {
+      if (currentOperator !== '' && !shouldResetScreen) {
+        calculate(false);
+      }
+      currentOperator = op;
+      previousInput = currentInput;
+      shouldResetScreen = true;
+      updateDisplay();
+    }
+
+    // Calculate Result
+    function calculate(isFinal = true) {
+      if (currentOperator === '' || shouldResetScreen) return;
+      
+      let a = parseFloat(previousInput);
+      let b = parseFloat(currentInput);
+      let result = 0;
+
+      if (currentOperator === '+') result = a + b;
+      if (currentOperator === '-') result = a - b;
+      if (currentOperator === '*') result = a * b;
+      if (currentOperator === '/') {
+        if (b === 0) {
+          mainDisplay.textContent = "Error";
+          shouldResetScreen = true;
+          return;
+        }
+        result = a / b;
+      }
+      if (currentOperator === '%') result = a % b;
+
+      // Round to prevent long decimals (e.g. 0.1 + 0.2)
+      result = Math.round(result * 100000000) / 100000000;
+
+      // Add to history
+      if (isFinal) {
+        let opSymbol = currentOperator;
+        if (opSymbol === '*') opSymbol = '×';
+        if (opSymbol === '/') opSymbol = '÷';
+        addToHistory(`${a} ${opSymbol} ${b} = ${result}`);
+      }
+
+      currentInput = result.toString();
+      currentOperator = '';
+      previousInput = '';
+      shouldResetScreen = true;
+      updateDisplay();
+    }
+
+    // Clear Everything (AC)
+    function clearAll() {
+      currentInput = '0';
+      previousInput = '';
+      currentOperator = '';
+      shouldResetScreen = false;
+      updateDisplay();
+    }
+
+    // Backspace
+    function backspace() {
+      if (shouldResetScreen) {
+        clearAll();
+        return;
+      }
+      currentInput = currentInput.slice(0, -1);
+      if (currentInput === '') currentInput = '0';
+      updateDisplay();
+    }
+
+    // Manage History list
+    function addToHistory(entry) {
+      history.unshift(entry); // Add to beginning of array
+      renderHistory();
+    }
+
+    function clearHistory() {
+      history = [];
+      renderHistory();
+    }
+
+    function renderHistory() {
+      if (history.length === 0) {
+        historyList.innerHTML = '<li class="history-empty">No calculations yet.</li>';
+        return;
+      }
+      historyList.innerHTML = '';
+      history.forEach(item => {
+        let li = document.createElement('li');
+        li.textContent = item;
+        historyList.appendChild(li);
+      });
+    }
+  </script>
+</body>
+</html>
